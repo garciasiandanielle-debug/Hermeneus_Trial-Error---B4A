@@ -1,0 +1,269 @@
+﻿Build1=Default,b4a.example
+File1=1.bal
+File2=diskette.png
+File3=MainPage.bal
+FileGroup1=Default Group
+FileGroup2=Default Group
+FileGroup3=Default Group
+Group=Default Group
+Library1=b4xpages
+Library2=core
+Library3=phone
+Library4=dialogs
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=|relative|..\B4XMainPage
+Module2=SignatureCapture
+NumberOfFiles=3
+NumberOfLibraries=4
+NumberOfModules=2
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: Simple Paint
+	#VersionCode: 1
+	#VersionName: 
+	'SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: portrait
+	#EdgeToEdgeOldDevices: False
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: True
+	#IncludeTitle: False
+#End Region
+
+'#BridgeLogger: True
+
+Sub Process_Globals
+	Public ActionBarHomeClicked As Boolean
+	Dim ImageChooser As ContentChooser
+	Dim Ind As String
+	Dim NameInd As  String
+	Dim lineSize As Int
+	Dim lineColor As Int
+End Sub
+
+Sub Globals
+
+	Private ButtonLoad As Button
+	Private ButtonClear As Button
+	Private ButtonSave As Button
+	Private SpinnerLineSize As Spinner
+	Private SpinnerLineColor As Spinner
+	Private Panel1 As Panel
+	
+	Dim Canvas1 As Canvas
+	Dim SD As SignatureData
+	
+	Dim t As Int
+	Dim h As Int
+	Dim w As Int
+	
+	Dim bmpSaveIcon As Bitmap
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	Dim pm As B4XPagesManager
+	pm.Initialize(Activity)
+	Activity.LoadLayout("1")
+	
+    lineColor = Colors.Black
+	lineSize = 5dip
+	
+	Canvas1.Initialize(Panel1)
+	SD.Initialize
+	SD.Canvas = Canvas1
+	SD.Panel = Panel1
+	SD.SignatureColor = lineColor
+	SD.SignatureWidth = lineSize
+	
+	t = Panel1.Top
+	h = Panel1.Height
+	w = Panel1.Width
+	
+	SpinnerLineSize.DropdownBackgroundColor = Colors.Gray
+	SpinnerLineSize.Add("5dip")
+	SpinnerLineSize.Add("10dip")
+	SpinnerLineSize.Add("15dip")
+	
+	SpinnerLineColor.DropdownBackgroundColor = Colors.Gray
+	SpinnerLineColor.Add("Black")
+	SpinnerLineColor.Add("Red")
+	SpinnerLineColor.Add("White")
+	SpinnerLineColor.Add("Yellow")
+	SpinnerLineColor.Add("Green")
+	SpinnerLineColor.Add("Blue")
+	
+	bmpSaveIcon.InitializeSample(File.DirAssets, "diskette.png",45,45)
+	
+End Sub
+
+'Return true to allow the OS default exceptions handler to handle the uncaught exception.
+Sub Application_Error (Error As Exception, StackTrace As String) As Boolean
+	Return True
+End Sub
+
+'Template version: B4A-1.01
+#Region Delegates
+
+Sub Activity_ActionBarHomeClick
+	ActionBarHomeClicked = True
+	B4XPages.Delegate.Activity_ActionBarHomeClick
+	ActionBarHomeClicked = False
+End Sub
+
+Sub Activity_KeyPress (KeyCode As Int) As Boolean
+	Return B4XPages.Delegate.Activity_KeyPress(KeyCode)
+End Sub
+
+Sub Activity_Resume
+	B4XPages.Delegate.Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+	B4XPages.Delegate.Activity_Pause
+End Sub
+
+Sub Activity_PermissionResult (Permission As String, Result As Boolean)
+	B4XPages.Delegate.Activity_PermissionResult(Permission, Result)
+End Sub
+
+Sub Create_Menu (Menu As Object)
+	B4XPages.Delegate.Create_Menu(Menu)
+End Sub
+
+#if Java
+public boolean _onCreateOptionsMenu(android.view.Menu menu) {
+	 processBA.raiseEvent(null, "create_menu", menu);
+	 return true;
+	
+}
+#End If
+#End Region
+
+'Program code should go into B4XMainPage and other pages.
+
+Sub ButtonLoad_Click
+	ImageChooser.Initialize("ImgChooser")
+	ImageChooser.Show("image/*","Choose image")
+End Sub
+
+Sub ButtonClear_Click
+	If Ind*"" Then
+		Panel1.Color = Colors.White
+		Panel1.Invalidate
+		Canvas1.Initialize(Panel1)
+		SD.Initialize
+		SD.Canvas = Canvas1
+		SD.Panel = Panel1
+	End If
+	
+	If Ind = "ContentDir" Then
+		Dim img As BitmapDrawable
+		img.Initialize(LoadBitmap(Ind,NameInd))
+		img.Gravity = Gravity.FILL
+		Panel1.Background = img
+		CallSub(DrawPanel,"DrawPanel")
+	End If
+End Sub
+
+Sub ButtonSave_Click
+	Dim Id As InputDialog
+	Dim ret As Int
+	Id.InputType = Id.INPUT_TYPE_TEXT
+	Id.Input = ""
+	Id.Hint = "Enter File Name"
+	Id.HintColor = Colors.ARGB(196,255,140,0)
+	ret = DialogResponse.CANCEL
+	ret = Id.Show("Input the the file name","Save Project","Yes","No","",bmpSaveIcon)
+	If ret=DialogResponse.POSITIVE Then
+		If Id.Input = "" Then
+			Msgbox("Re=enter file name","File name can not be empty")
+			CallSub(ButtonSave_Click,"ButtonSave_Click")
+		Else
+			Dim imgName As String
+			Dim imgformat As String
+			Dim imgfinish As String
+			imgName = Id.Input
+			imgformat = ".jpg"
+			imgfinish = imgName & imgformat
+			SignatureCapture.Save(SD,File.DirRootExternal, imgfinish)
+			ToastMessageShow("Signature saves to:" & File.Combine(File.DirDefaultExternal,imgfinish),True)
+		End If
+	End If
+End Sub
+
+Sub SpinnerLineSize_ItemClick (Position As Int, Value As Object)
+	Select Value
+		Case "Black"
+			lineColor = Colors.Black
+		Case "Red"
+			lineColor = Colors.Red
+		Case "White"
+			lineColor = Colors.White
+		Case "Yellow"
+			lineColor = Colors.Yellow
+		Case "Green"
+			lineColor = Colors.Green
+		Case "Blue"
+			lineColor = Colors.Blue
+	End Select
+End Sub
+
+Sub SpinnerLineColor_ItemClick (Position As Int, Value As Object)
+	Select Value
+		Case "5dip"
+			lineSize = 5dip
+		Case "10dip"
+			lineSize = 10dip
+		Case "15dip"
+			lineSize = 15dip
+	End Select
+End Sub
+
+Sub Panel1_Touch (Action As Int, X As Float, Y As Float)
+	SignatureCapture.Panel1_Touch(SD,X,Y,Action)
+	SD.SignatureColor = lineColor
+	SD.SignatureWidth = lineSize
+End Sub
+
+Sub Imgchooser_Result(Succes As Boolean, Dir As String, Filename As String)
+	If Succes Then
+		Dim img As BitmapDrawable
+		img.Initialize(LoadBitmap(Dir,Filename))
+		img.Gravity = Gravity.FILL
+		Panel1.Background = img
+		
+		Ind = Dir
+		NameInd = Filename
+		CallSub(DrawPanel,"DrawPanel")
+	Else
+		ToastMessageShow("No Image Selected",True)
+	End If
+End Sub
+
+Sub DrawPanel
+	Canvas1.Initialize(Panel1)
+	SD.Initialize
+	SD.Canvas = Canvas1
+	SD.Panel = Panel1
+	
+	Panel1.Top = t
+	Panel1.Height = h
+	Panel1.Width = w
+	
+	Private bmp As Bitmap = LoadBitmap(Ind, NameInd)
+	
+	Dim Delta, Height, Width As Int
+	If bmp.Width / bmp.Height > Panel1.Width / Panel1.Height Then
+	Height = bmp.Height / bmp.Width * Panel1.Width
+		Delta = (Panel1.Height - Height) / 2
+		Panel1.Height = Height
+		Panel1.Top = Panel1.Top + Delta
+	Else
+		Width = bmp.Width / bmp.Height * Panel1.Height
+		Delta = (Panel1.Width - Width) / 2
+		Panel1.Width = Width
+		Panel1.Left = Panel1.Left + Delta
+	End If
+End Sub
